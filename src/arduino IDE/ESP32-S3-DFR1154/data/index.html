@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a17">
+  <title>Chinampa X | Control</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1210;
+      --panel: #131f1b;
+      --panel2: #192923;
+      --line: #2a4036;
+      --text: #edf5ef;
+      --muted: #9db1a4;
+      --green: #75d69a;
+      --green2: #2d9660;
+      --orange: #ffbe68;
+      --red: #ff7777;
+      --blue: #7ec8e8;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1100px 500px at 15% -10%, #1b3a2b 0%, transparent 60%), var(--bg);
+    }
+    button, input { font: inherit; }
+    .wrap { width: min(1180px, calc(100% - 28px)); margin: 0 auto; padding: 24px 0 42px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:13px; min-width:0; }
+    .logo {
+      width:52px; height:52px; display:grid; place-items:center; border-radius:15px;
+      color:#082114; background:linear-gradient(145deg,#a8efbd,#42bd78);
+      box-shadow:0 8px 28px #2b9c5b35; flex:none; overflow:hidden; border:1px solid var(--line);
+    }
+    .logo img { width:100%; height:100%; object-fit:cover; display:block; }
+    .logo svg { width:28px; height:28px; display:none; }
+    .logo.fallback svg { display:block; }
+    h1 { margin:0; font-size:clamp(1.25rem,3vw,1.8rem); letter-spacing:.02em; }
+    .subtitle { color:var(--muted); font-size:.88rem; margin-top:3px; }
+    .status-pill { display:flex; align-items:center; gap:8px; padding:9px 13px; border:1px solid var(--line); border-radius:999px; background:#14231c; color:var(--muted); font-size:.84rem; white-space:nowrap; }
+    .dot { width:9px; height:9px; border-radius:50%; background:var(--orange); box-shadow:0 0 0 4px #ffbe6818; }
+    .dot.ok { background:var(--green); box-shadow:0 0 0 4px #75d69a18; }
+    .dot.bad { background:var(--red); box-shadow:0 0 0 4px #ff777718; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:24px 2px 12px; }
+    .section-title h2 { margin:0; font-size:1.02rem; font-weight:650; }
+    .hint { color:var(--muted); font-size:.78rem; }
+    .grid { display:grid; gap:13px; }
+    .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .card { background:linear-gradient(150deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:var(--radius); padding:17px; min-width:0; box-shadow:0 12px 30px #00000018; }
+    .metric-label { color:var(--muted); font-size:.82rem; }
+    .metric-value { margin-top:8px; font-size:clamp(1.55rem,4vw,2.2rem); font-weight:720; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+    .metric-foot { color:var(--muted); font-size:.76rem; margin-top:4px; }
+
+    /* Cámara e IA */
+    .cam-box { display:grid; grid-template-columns:minmax(260px,380px) minmax(0,1fr); gap:18px; align-items:start; }
+    .photo-preview { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:13px; background:#08100d; border:1px solid var(--line); display:block; }
+    .btn-row { display:flex; flex-wrap:wrap; gap:9px; margin-top:13px; }
+    button { border:1px solid var(--line); color:var(--text); background:#20342a; padding:10px 14px; border-radius:11px; cursor:pointer; font-weight:630; font-size:.84rem; }
+    button.primary { background:linear-gradient(135deg,#3da66a,#267b4c); border-color:#4eb77a; color:#061a0e; }
+    button:disabled { opacity:.5; cursor:wait; }
+    .ai-result {
+      white-space:pre-wrap; color:#d6e7db; line-height:1.5; font-size:.86rem;
+      min-height:74px; margin-top:14px; padding:12px 14px; border-radius:12px;
+      background:#0e1914; border:1px solid #24382e;
+    }
+
+    /* Controles */
+    .controls-layout { grid-template-columns:minmax(0,1.05fr) minmax(0,1.6fr); align-items:start; }
+    .mode-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+    .mode-label { font-weight:650; }
+    .mode-sub { color:var(--muted); font-size:.78rem; margin-top:3px; }
+    .switch { position:relative; width:56px; height:31px; flex:none; }
+    .switch input { opacity:0; width:0; height:0; }
+    .switch span { position:absolute; inset:0; border-radius:30px; background:#40534a; cursor:pointer; transition:.2s; }
+    .switch span:before { content:""; position:absolute; width:23px; height:23px; left:4px; top:4px; border-radius:50%; background:#fff; transition:.2s; }
+    .switch input:checked + span { background:var(--green2); }
+    .switch input:checked + span:before { transform:translateX(25px); }
+    .switch input:disabled + span { cursor:not-allowed; }
+    .setpoint { padding-top:17px; }
+    .range-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .range-head label { font-weight:600; font-size:.92rem; }
+    .value-chip { color:var(--green); background:#75d69a18; padding:6px 10px; border-radius:10px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .value-chip.blue { color:var(--blue); background:#7ec8e818; }
+    input[type=range] { width:100%; accent-color:var(--green); cursor:pointer; }
+    .range-limits { display:flex; justify-content:space-between; color:var(--muted); font-size:.72rem; margin-top:3px; }
+    .control-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .slider-card { padding:15px 16px; display:flex; flex-direction:column; justify-content:space-between; }
+    .slider-top { display:flex; align-items:flex-start; justify-content:space-between; gap:9px; }
+    .slider-title { font-weight:620; font-size:.91rem; }
+    .slider-desc { color:var(--muted); font-size:.74rem; margin-top:4px; line-height:1.35; }
+    .slider-val { color:var(--green); font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .slider-card input[type=range] { margin:15px 0 0; }
+    .slider-card:has(input:disabled) { opacity:.48; }
+    .switch-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:14px; padding-top:10px; border-top:1px solid #23362d; }
+    .switch-hint { color:var(--muted); font-size:.78rem; }
+    .divider { border-top:1px solid var(--line); margin-top:18px; padding-top:16px; }
+
+    /* Estado del sistema */
+    .diag-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+    .diag-item { display:flex; justify-content:space-between; gap:8px; padding:11px 12px; border-radius:11px; background:#0e1914; border:1px solid #24382e; font-size:.82rem; }
+    .diag-item span:first-child { color:var(--muted); }
+    .diag-value { font-weight:650; }
+    footer { display:flex; justify-content:space-between; gap:10px; margin-top:18px; color:var(--muted); font-size:.74rem; flex-wrap:wrap; }
+    .notice { padding:11px 13px; border-radius:12px; background:#ffbe6814; border:1px solid #ffbe6838; color:#f3d2a5; font-size:.8rem; margin-top:14px; display:none; }
+
+    @media (max-width:850px) {
+      .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .controls-layout { grid-template-columns:1fr; }
+      .diag-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width:680px) {
+      .wrap { width:calc(100% - 20px); padding-top:15px; }
+      header { align-items:flex-start; }
+      .status-pill { font-size:.72rem; padding:8px 10px; }
+      .cam-box { grid-template-columns:1fr; }
+      .control-grid { grid-template-columns:1fr; }
+      .hint { display:none; }
+    }
+    @media (max-width:440px) {
+      .diag-list { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" id="logoBox">
+          <img id="brandLogo" src="/logo" alt="Logo Chinampa X">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 3.5C10 3.7 4.2 7.2 4.2 13.2c0 3.2 2.3 5.3 5.2 5.3 6.1 0 9.6-6.1 11.1-15Z"/><path d="M3 21c3.1-5.5 7.1-8.7 12.2-11.3"/></svg>
+        </div>
+        <div><h1>CHINAMPA X</h1><div class="subtitle">Control de cámara de cultivo · DFR1154</div></div>
+      </div>
+      <div class="status-pill"><i id="connectionDot" class="dot"></i><span id="connectionText">Conectando con ESP32…</span></div>
+    </header>
+
+    <!-- 1. SENSORES EN TIEMPO REAL -->
+    <div class="section-title"><h2>Variables ambientales</h2><span class="hint">Sondeo web cada 1 s · valores recibidos por UART</span></div>
+    <section class="grid metrics">
+      <article class="card"><div class="metric-label">Temperatura de cama</div><div class="metric-value" id="tempCama">-- °C</div><div class="metric-foot">Sensor DS18B20</div></article>
+      <article class="card"><div class="metric-label">Temperatura ambiente</div><div class="metric-value" id="tempAmbiente">-- °C</div><div class="metric-foot">Sensor SHT30</div></article>
+      <article class="card"><div class="metric-label">Humedad relativa</div><div class="metric-value" id="humAmbiente">-- %</div><div class="metric-foot">Sensor SHT30</div></article>
+      <article class="card"><div class="metric-label">Salida de control PID</div><div class="metric-value" id="pwmOut">-- PWM</div><div class="metric-foot">Salida informada por UART</div></article>
+    </section>
+
+    <!-- 2. CÁMARA E INTELIGENCIA ARTIFICIAL -->
+    <div class="section-title"><h2>Cámara e inteligencia artificial</h2><span class="hint">La captura local funciona también sin internet</span></div>
+    <section class="card">
+      <div class="cam-box">
+        <img class="photo-preview" id="photoPreview" alt="Vista previa de la cámara; captura una fotografía para mostrarla">
+        <div>
+          <div class="slider-title">Vista de la cámara OV3660</div>
+          <div class="slider-desc">Última fotografía guardada en microSD o LittleFS. Se recupera automáticamente al abrir o recargar el panel.</div>
+          <div class="btn-row">
+            <button class="primary" id="captureBtn">Capturar foto</button>
+            <button id="analyzeBtn">Analizar con IA</button>
+          </div>
+          <div class="ai-result" id="aiResult">Sin análisis reciente.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SETPOINTS, CICLO CIRCADIANO Y SLIDERS -->
+    <div class="section-title"><h2>Control del microclima</h2><span class="hint">Los setpoints se envían a la segunda ESP32 por UART</span></div>
+    <section class="grid controls-layout">
+      <article class="card">
+        <div class="mode-row">
+          <div><div class="mode-label">Control automático (Clima)</div><div class="mode-sub" id="modeDescription">Temperatura y humedad controladas manualmente</div></div>
+          <label class="switch" aria-label="Activar modo automático"><input id="autoMode" type="checkbox"><span></span></label>
+        </div>
+
+        <div class="setpoint">
+          <div class="range-head"><label for="setpoint">Temperatura deseada (setpoint)</label><output class="value-chip" id="setpointValue">30.0 °C</output></div>
+          <input id="setpoint" type="range" min="10" max="40" step="0.5" value="30">
+          <div class="range-limits"><span>10 °C</span><span>40 °C</span></div>
+        </div>
+
+        <div class="setpoint">
+          <div class="range-head"><label for="setpointHum">Humedad deseada (setpoint)</label><output class="value-chip blue" id="setpointHumValue">70 %</output></div>
+          <input id="setpointHum" type="range" min="30" max="95" step="1" value="70">
+          <div class="range-limits"><span>30 %</span><span>95 %</span></div>
+        </div>
+
+        <!-- CICLO CIRCADIANO INDEPENDIENTE -->
+        <div class="divider">
+          <div class="mode-row" style="border-bottom:none; padding-bottom:0;">
+            <div>
+              <div class="mode-label">Ciclo circadiano UV (16h / 8h)</div>
+              <div class="mode-sub" id="cicloDescription">Apagado · Luz UV en control manual</div>
+            </div>
+            <label class="switch" aria-label="Activar ciclo circadiano UV"><input id="cicloLuz" type="checkbox"><span></span></label>
+          </div>
+          <div class="setpoint" style="padding-top:14px;">
+            <div class="range-head"><label for="luzCircMax">Techo PWM ciclo circadiano</label><output class="value-chip" id="luzCircMaxValue">100%</output></div>
+            <input id="luzCircMax" type="range" min="0" max="100" step="1" value="100">
+            <div class="range-limits"><span>0%</span><span>100%</span></div>
+          </div>
+        </div>
+
+        <div class="notice" id="manualNotice">Control automático de clima activo: ventiladores, Peltier, calefacción y humidificador están gestionados por la ESP32.</div>
+      </article>
+
+      <div class="grid control-grid">
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Ventiladores internos de flujo</div><div class="slider-desc">Circulación interna (en auto sigue al setpoint de humedad)</div></div><div class="slider-val" id="ventFlujoIntValue">0%</div></div><input data-key="ventFlujoInt" type="range" min="0" max="100" step="1" value="0" aria-label="Ventiladores internos de flujo"></article>
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Ventiladores internos Peltier</div><div class="slider-desc">Disipador lado frío (en auto va al 100% con Peltier activa)</div></div><div class="slider-val" id="ventPeltierIntValue">0%</div></div><input data-key="ventPeltierInt" type="range" min="0" max="100" step="1" value="0" aria-label="Ventiladores internos Peltier"></article>
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Ventiladores externos Peltier</div><div class="slider-desc">Disipador lado caliente (en auto va al 100% con Peltier activa)</div></div><div class="slider-val" id="ventPeltierExtValue">0%</div></div><input data-key="ventPeltierExt" type="range" min="0" max="100" step="1" value="0" aria-label="Ventiladores externos Peltier"></article>
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Módulo Peltier</div><div class="slider-desc">Potencia de enfriamiento termoeléctrico</div></div><div class="slider-val" id="peltValue">0%</div></div><input data-key="pelt" type="range" min="0" max="100" step="1" value="0" aria-label="Potencia Peltier"></article>
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Calefacción</div><div class="slider-desc">Potencia del elemento calefactor</div></div><div class="slider-val" id="calValue">0%</div></div><input data-key="cal" type="range" min="0" max="100" step="1" value="0" aria-label="Calefacción"></article>
+        <article class="card slider-card"><div class="slider-top"><div><div class="slider-title">Iluminación UV (PWM manual)</div><div class="slider-desc">Control directo (se bloquea solo si el ciclo circadiano está ON)</div></div><div class="slider-val" id="luzValue">0%</div></div><input id="luzSlider" data-luz="1" type="range" min="0" max="100" step="1" value="0" aria-label="Iluminación UV manual"></article>
+        <article class="card slider-card">
+          <div class="slider-top">
+            <div><div class="slider-title">Humidificador</div><div class="slider-desc">Activación ON/OFF del sistema de humedad</div></div>
+            <div class="slider-val" id="humiValue">OFF</div>
+          </div>
+          <div class="switch-row">
+            <span class="switch-hint" id="humiHint">Apagado</span>
+            <label class="switch" aria-label="Activar humidificador"><input id="humiSwitch" data-key="humi" type="checkbox"><span></span></label>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. ESTADO DEL SISTEMA -->
+    <div class="section-title"><h2>Estado del sistema</h2><span class="hint">Diagnóstico de hardware y conectividad</span></div>
+    <section class="card">
+      <div class="diag-list">
+        <div class="diag-item"><span>microSD</span><b class="diag-value" id="sdState">--</b></div>
+        <div class="diag-item"><span>Cámara</span><b class="diag-value" id="camState">--</b></div>
+        <div class="diag-item"><span>Iluminación IR</span><b class="diag-value" id="irState">--</b></div>
+        <div class="diag-item"><span>Telemetría UART</span><b class="diag-value" id="uartState">--</b></div>
+        <div class="diag-item"><span>Conexión</span><b class="diag-value" id="wifiState">--</b></div>
+        <div class="diag-item"><span>Modo</span><b class="diag-value" id="modeState">--</b></div>
+        <div class="diag-item"><span>Control</span><b class="diag-value" id="modeText">--</b></div>
+        <div class="diag-item"><span>Dirección</span><b class="diag-value" id="ipState">--</b></div>
+      </div>
+      <div class="slider-desc" style="margin-top:13px">Cuando el ESP32 está en modo AP, conéctate a su red Chinampa_X y abre la dirección indicada. Para analizar imágenes con Groq, la DFR1154 también necesita acceso a internet mediante Wi‑Fi STA.</div>
+    </section>
+
+    <footer><span>Chinampa X · Panel local</span><span id="lastUpdate">Esperando primera lectura…</span></footer>
+  </div>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let statusBusy = false;
+  let updateTimer = null;
+
+  $('brandLogo').addEventListener('error', () => {
+    $('brandLogo').style.display = 'none';
+    $('logoBox').classList.add('fallback');
+  });
+
+  function setText(id, value) { $(id).textContent = value; }
+  function fmt(value, digits=1) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toFixed(digits) : '--';
+  }
+  function setConnection(ok, text) {
+    $('connectionDot').className = 'dot ' + (ok ? 'ok' : 'bad');
+    setText('connectionText', text);
+  }
+  function updateSlider(key, value) {
+    const slider = document.querySelector('input[type="range"][data-key="' + key + '"]');
+    const output = $(key + 'Value');
+    if (!slider || !output) return;
+    const n = Math.max(0, Math.min(100, Number(value) || 0));
+    if (document.activeElement !== slider) slider.value = String(n);
+    output.textContent = Math.round(n) + '%';
+  }
+  function applyStatus(s) {
+    setText('tempCama', fmt(s.tempCama) + ' °C');
+    setText('tempAmbiente', fmt(s.tempAmbiente) + ' °C');
+    setText('humAmbiente', fmt(s.humAmbiente) + ' %');
+    setText('pwmOut', fmt(s.pwmOut, 0) + ' PWM');
+
+    setText('setpointValue', fmt(s.setpoint, 1) + ' °C');
+    if (document.activeElement !== $('setpoint')) $('setpoint').value = s.setpoint ?? 30;
+
+    setText('setpointHumValue', fmt(s.setpointHum ?? 70, 0) + ' %');
+    if (document.activeElement !== $('setpointHum')) $('setpointHum').value = s.setpointHum ?? 70;
+
+    const automatic = Number(s.auto) === 1 || s.auto === true;
+    if (document.activeElement !== $('autoMode')) $('autoMode').checked = automatic;
+    $('modeDescription').textContent = automatic ? 'La segunda ESP32 controla temperatura y humedad' : 'Temperatura y humedad controladas manualmente';
+    $('manualNotice').style.display = automatic ? 'block' : 'none';
+    document.querySelectorAll('input[data-key]').forEach(el => el.disabled = automatic);
+
+    const cicloOn = Number(s.cicloLuz) === 1 || s.cicloLuz === true;
+    if (document.activeElement !== $('cicloLuz')) $('cicloLuz').checked = cicloOn;
+    $('cicloDescription').textContent = cicloOn ? 'Activo · Rampa automática de 16 h ON / 8 h OFF' : 'Apagado · Luz UV en control manual';
+
+    const circMax = Math.max(0, Math.min(100, Number(s.luzCircMax ?? 100)));
+    if (document.activeElement !== $('luzCircMax')) $('luzCircMax').value = String(circMax);
+    setText('luzCircMaxValue', Math.round(circMax) + '%');
+
+    // Luz UV manual solo se bloquea si el ciclo circadiano está activo
+    const luzVal = Math.max(0, Math.min(100, Number(s.luz ?? 0)));
+    $('luzSlider').disabled = cicloOn;
+    if (document.activeElement !== $('luzSlider')) $('luzSlider').value = String(luzVal);
+    setText('luzValue', Math.round(luzVal) + '%');
+
+    updateSlider('ventFlujoInt', s.ventFlujoInt ?? s.vent ?? 0);
+    updateSlider('ventPeltierInt', s.ventPeltierInt ?? 0);
+    updateSlider('ventPeltierExt', s.ventPeltierExt ?? 0);
+    updateSlider('pelt', s.pelt ?? 0);
+    updateSlider('cal', s.cal ?? 0);
+
+    const humiOn = Number(s.humi ?? 0) > 0;
+    if (document.activeElement !== $('humiSwitch')) $('humiSwitch').checked = humiOn;
+    setText('humiValue', humiOn ? 'ON' : 'OFF');
+    setText('humiHint', humiOn ? 'Encendido' : 'Apagado');
+
+    setText('sdState', s.sd ? 'OK' : 'No detectada');
+    setText('camState', s.camara ? 'OK' : 'Error');
+    setText('irState', s.ir ? 'ENCENDIDO' : 'APAGADO');
+    setText('uartState', s.uart ? 'RECIBIENDO' : 'SIN DATOS / ATRASADA');
+    setText('wifiState', s.wifi ? 'Internet / STA' : 'AP local');
+    setText('modeState', automatic ? 'Automático' : 'Manual');
+    setText('modeText', s.modo || (automatic ? 'AUTO' : 'MANUAL'));
+    setText('ipState', location.host || '192.168.4.1');
+    if (s.ia) setText('aiResult', s.ia);
+    setText('lastUpdate', 'Actualizado: ' + new Date().toLocaleTimeString());
+    setConnection(true, s.wifi ? 'ESP32 conectada · Internet' : 'Panel local conectado · AP');
+  }
+
+  async function refreshStatus() {
+    if (statusBusy) return;
+    statusBusy = true;
+    try {
+      const response = await fetch('/status?_=' + Date.now(), {cache:'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      applyStatus(await response.json());
+    } catch (error) {
+      setConnection(false, 'No responde la ESP32');
+      setText('lastUpdate', 'Error consultando /status: ' + error.message);
+    } finally { statusBusy = false; }
+  }
+
+  async function sendUpdate(params) {
+    try {
+      const query = new URLSearchParams(params);
+      const response = await fetch('/update?' + query.toString(), {cache:'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      await refreshStatus();
+    } catch (error) {
+      setConnection(false, 'Error enviando control');
+      setText('lastUpdate', 'No se pudo enviar el cambio: ' + error.message);
+    }
+  }
+
+  $('setpoint').addEventListener('input', e => {
+    setText('setpointValue', fmt(e.target.value, 1) + ' °C');
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => sendUpdate({setpoint:e.target.value}), 250);
+  });
+  $('setpointHum').addEventListener('input', e => {
+    setText('setpointHumValue', fmt(e.target.value, 0) + ' %');
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => sendUpdate({setpointHum:e.target.value}), 250);
+  });
+  $('autoMode').addEventListener('change', e => sendUpdate({auto:e.target.checked ? 1 : 0}));
+
+  $('cicloLuz').addEventListener('change', e => sendUpdate({cicloLuz:e.target.checked ? 1 : 0}));
+  $('luzCircMax').addEventListener('input', e => {
+    setText('luzCircMaxValue', e.target.value + '%');
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => sendUpdate({luzCircMax:e.target.value}), 180);
+  });
+  $('luzSlider').addEventListener('input', e => {
+    setText('luzValue', e.target.value + '%');
+    clearTimeout(updateTimer);
+    updateTimer = setTimeout(() => sendUpdate({luz:e.target.value}), 180);
+  });
+
+  document.querySelectorAll('input[type="range"][data-key]').forEach(slider => {
+    slider.addEventListener('input', e => {
+      const key = e.target.dataset.key;
+      $(key + 'Value').textContent = e.target.value + '%';
+      clearTimeout(updateTimer);
+      updateTimer = setTimeout(() => sendUpdate({[key]:e.target.value}), 180);
+    });
+  });
+  $('humiSwitch').addEventListener('change', e => {
+    const on = e.target.checked;
+    setText('humiValue', on ? 'ON' : 'OFF');
+    setText('humiHint', on ? 'Encendido' : 'Apagado');
+    sendUpdate({humi: on ? 100 : 0});
+  });
+
+  $('captureBtn').addEventListener('click', async () => {
+    const button = $('captureBtn'); button.disabled = true; button.textContent = 'Capturando…';
+    try {
+      const r = await fetch('/capture?_=' + Date.now(), {cache:'no-store'});
+      if (!r.ok) throw new Error(await r.text());
+      $('photoPreview').src = '/foto?_=' + Date.now();
+      setText('aiResult', 'Fotografía capturada y guardada correctamente.');
+    } catch (e) { setText('aiResult', 'Error de captura: ' + e.message); }
+    finally { button.disabled = false; button.textContent = 'Capturar foto'; }
+  });
+
+  $('analyzeBtn').addEventListener('click', async () => {
+    const button = $('analyzeBtn'); button.disabled = true; button.textContent = 'Analizando…';
+    setText('aiResult', 'Capturando imagen y consultando Groq. Esta operación puede tardar…');
+    try {
+      const r = await fetch('/analizar?_=' + Date.now(), {cache:'no-store'});
+      const text = await r.text();
+      if (!r.ok) throw new Error(text);
+      setText('aiResult', text);
+      $('photoPreview').src = '/foto?_=' + Date.now();
+    } catch (e) { setText('aiResult', 'No se pudo completar el análisis: ' + e.message); }
+    finally { button.disabled = false; button.textContent = 'Analizar con IA'; await refreshStatus(); }
+  });
+
+  $('photoPreview').addEventListener('error', () => {
+    $('photoPreview').removeAttribute('src');
+    $('photoPreview').alt = 'No hay una fotografía guardada todavía. Pulsa Capturar foto.';
+  });
+  function loadLastPhoto() {
+    $('photoPreview').src = '/foto?_=' + Date.now();
+  }
+
+  loadLastPhoto();
+  refreshStatus();
+  setInterval(refreshStatus, 1000);
+})();
+</script>
+</body>
+</html>
